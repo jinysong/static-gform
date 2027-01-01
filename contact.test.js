@@ -43,17 +43,26 @@ test('setup is repeatable and the visitor cannot redirect mail', () => {
 
 test('rejects invalid submissions before writing or mailing', () => {
   const {rows, mail, post} = fixture();
-  for (const data of [{website:'spam'}, {email:'a@b.co,b@c.co'}, {name:' '}, {message:'x'.repeat(4001)}])
+  for (const data of [{website:'spam'}, {phone:'abc'}, {email:'a@b.co,b@c.co'}, {name:' '}, {message:'x'.repeat(4001)}])
     assert.equal(post(data).ok, false);
   assert.equal(rows.length, 1);
   assert.equal(mail.length, 0);
 });
 
-test('stores formula-like text literally and preserves optional color', () => {
+test('stores formula-like text literally', () => {
   const {rows, post} = fixture();
-  post({message:' =1+2', color:'blue'});
+  post({message:' =1+2'});
   assert.equal(rows[1][2], "'=1+2");
-  assert.equal(rows[1][4], 'blue');
+});
+
+test('phone stays text in Sheets and appears in the notification', () => {
+  for (const phone of ['0123456789', '+1 (416) 555-0100 ext. 2']) {
+    const {rows, mail, post} = fixture();
+    assert.equal(post({phone}).ok, true);
+    assert.equal(rows[0][4], 'phone');
+    assert.equal(rows[1][4], "'" + phone);
+    assert.ok(mail[0].body.includes('Phone: ' + phone));
+  }
 });
 
 test('header mismatch blocks writes and email', () => {

@@ -1,8 +1,8 @@
 # static-gform
 
-Add a contact form to a static site with two files. Each message goes into a private Google Sheet and the business gets an email. Hit **Reply** to answer the visitor.
+When a visitor submits the contact form on your static website, Google Apps Script saves their message in Google Sheets and emails you a copy. Hit **Reply** to respond directly to the visitor.
 
-No build step, server to manage, or separate Google Form. Designed for low-volume sites.
+Everything runs on Google’s built-in services. No backend to host, build step or separate Google Form required.
 
 ## 1. Set up the inbox
 
@@ -18,13 +18,13 @@ Want a different inbox? In Apps Script, open **Project Settings → Script prope
 2. In [index.html](index.html), replace **YOUR_WEB_APP_URL** with that URL. Upload just the HTML file to your static host, or copy the form, status paragraph and script into your page.
 3. Open the page in a private window. Send a test, check for one new row and one email, then check that Reply addresses the visitor.
 
-## Customize
+## Response sheet
 
-The first five columns are `Timestamp | name | message | email | color`. Leave them in order. Color stays blank unless you add this inside the form before the button.
+The form asks for a name, email, optional phone number and message. Keep the columns in this order.
 
-```html
-<label>Preferred color (optional)<input name="color" maxlength="50"></label>
-```
+`Timestamp | name | message | email | phone`
+
+**Upgrading an existing sheet?** Insert a new column before E and type `phone` in E1. This keeps any previous data in column F. Deploy the updated script before publishing the new HTML.
 
 Use a separate sheet and deployment for each business. After editing Code.gs, choose **Deploy → Manage deployments → Edit → New version → Deploy** to update the existing URL.
 
@@ -35,4 +35,6 @@ Use a separate sheet and deployment for each business. After editing Code.gs, ch
 - **Row saved but no email** — Check spam, RECIPIENT and [Google’s mail quotas](https://developers.google.com/apps-script/guides/services/quotas). Failed notifications are logged and aren't retried.
 - **Spam** — Anyone can post to the endpoint. The hidden field catches simple bots only. Monitor usage and add stronger filtering if needed.
 
-Run `node --test` with Node 20+ for local tests using simulated Google services.
+## Optional developer tests
+
+Run `node --test` with Node 20+ to check the script locally. `contact.test.js` simulates Sheets and email, so it never sends real messages or edits your spreadsheet. Leave it out of your website and Apps Script project.

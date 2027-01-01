@@ -1,5 +1,5 @@
 // Paste into the Apps Script project attached to your spreadsheet.
-const HEADERS = ['Timestamp', 'name', 'message', 'email', 'color'];
+const HEADERS = ['Timestamp', 'name', 'message', 'email', 'phone'];
 const EMAIL = /^[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 
 function setup() {
@@ -35,17 +35,24 @@ function result(ok, message) {
 
 function doPost(event) {
   const data = event.parameter;
-  const [name, message, email, color] = HEADERS.slice(1).map(key => (data[key] || '').trim());
+  const [name, message, email, phone] = HEADERS.slice(1).map(key => (data[key] || '').trim());
   if (data.website || !name || name.length > 100 || !message || message.length > 4000 ||
-      email.length > 254 || !EMAIL.test(email) || color.length > 50) {
+      email.length > 254 || !EMAIL.test(email)) {
     return result(false, 'Check your name, email and message, then try again.');
+  }
+
+  if (phone && (phone.length > 40 || !/^\+?[\d ().-]+(?:\s*(?:ext\.?|x)\s*\d+)?$/i.test(phone) ||
+      phone.replace(/\D/g, '').length < 5)) {
+    return result(false, 'Check your phone number or leave it blank.');
   }
 
   const config = PropertiesService.getScriptProperties().getProperties();
   try {
     const sheet = SpreadsheetApp.openById(config.BOOK_ID).getSheetByName('responses');
     checkHeaders(sheet);
-    sheet.appendRow([new Date(), ...[name, message, email, color].map(safeCell)]);
+    // Force text so Sheets retains leading zeros and international prefixes.
+    const phoneText = phone ? "'" + phone : '';
+    sheet.appendRow([new Date(), safeCell(name), safeCell(message), safeCell(email), phoneText]);
     SpreadsheetApp.flush();
   } catch (error) {
     console.error('Could not save response. Check setup and sheet access.');
@@ -58,7 +65,7 @@ function doPost(event) {
       to: config.RECIPIENT,
       replyTo: email,
       subject: 'New website enquiry',
-      body: [name, email, color && 'Color: ' + color].filter(Boolean).join('\n') + '\n\n' + message
+      body: [name, email, phone && 'Phone: ' + phone].filter(Boolean).join('\n') + '\n\n' + message
     });
   } catch (error) {
     console.error('Response saved but email failed. Check RECIPIENT and mail quota.');
