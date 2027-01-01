@@ -1,40 +1,47 @@
 # static-gform
 
-When a visitor submits the contact form on your static website, Google Apps Script saves their message in Google Sheets and emails you a copy. Hit **Reply** to respond directly to the visitor.
+When someone submits your website’s contact form, Google Apps Script saves the message in Google Sheets and emails you a copy. Click **Reply** to answer the visitor. There’s no backend to host.
 
-Everything runs on Google’s built-in services. No backend to host, build step or separate Google Form required.
+## 1. Set up your response sheet
 
-## 1. Set up the inbox
+1. [Download the blank Excel template](https://github.com/jinysong/static-gform/raw/refs/heads/main/HTML-Form-Responses.xlsx).
+2. Sign in to [Google Drive](https://drive.google.com/) with the account that should receive messages. Choose **New → File upload** and select the downloaded file.
+3. Open the file in Google Sheets. If you see **.XLSX** beside the title, choose **File → Save as Google Sheets**. Use the new Google Sheets copy for the remaining steps.
 
-1. Sign in as the business owner and [create a spreadsheet](https://sheets.new).
-2. Open **Extensions → Apps Script**. Replace the starter code with [Code.gs](Code.gs) and save.
-3. Select **setup** in the function menu, click **Run** and authorize spreadsheet and email access. Run this once per site. It creates a **responses** tab and uses the account running setup as the recipient.
+Keep the spreadsheet private. Leave the **responses** tab and its column headings as they are.
 
-Want a different inbox? In Apps Script, open **Project Settings → Script properties** and edit **RECIPIENT**. Keep the sheet private.
+## 2. Add the script and approve access
 
-## 2. Connect the website
+1. In the Google Sheet, choose **Extensions → Apps Script**. Name the project **static-gform**.
+2. Open [Code.gs](Code.gs) on GitHub and click **Copy raw file**. In Apps Script, replace all the starter code with what you copied. Click **Save**.
+3. Select **setup** from the function menu beside **Run**, then click **Run**.
+4. Click **Review permissions** and choose the same Google account. Review the permissions to access spreadsheets and send email. If you agree, select the requested permissions and click **Allow** or **Continue**.
+5. Check the execution log for **Execution completed**. Run **setup** again if Google returned you to the editor without finishing.
 
-1. In Apps Script choose **Deploy → New deployment → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Deploy and copy the web app URL ending in **/exec**.
-2. In [index.html](index.html), replace **YOUR_WEB_APP_URL** with that URL. Upload just the HTML file to your static host, or copy the form, status paragraph and script into your page.
-3. Open the page in a private window. Send a test, check for one new row and one email, then check that Reply addresses the visitor.
+> **If Google says “Google hasn’t verified this app”**
+>
+> Check that the developer email is yours and that you understand and trust the code you pasted. Only then choose **Advanced → Go to static-gform (unsafe)** to review permissions. If the account or project looks unfamiliar, stop.
 
-## Response sheet
+## 3. Let visitors submit the form
 
-The form asks for a name, email, optional phone number and message. Keep the columns in this order.
+1. In Apps Script, click **Deploy → New deployment**. Click the gear beside **Select type** and choose **Web app**.
+2. Set **Execute as** to **Me** and **Who has access** to **Anyone**. This lets visitors submit without signing in. Your spreadsheet stays private.
+3. Click **Deploy**. Google may ask again. If you see **Authorize access**, click it and repeat the permission review from step 2.
+4. Copy the **Web app URL** ending in `/exec` and click **Done**.
 
-`Timestamp | name | message | email | phone`
+## 4. Connect your website
 
-**Upgrading an existing sheet?** Insert a new column before E and type `phone` in E1. This keeps any previous data in column F. Deploy the updated script before publishing the new HTML.
+1. Open [index.html](index.html) on GitHub and click **Download raw file**. Open the downloaded file in a text editor.
+2. Find `YOUR_WEB_APP_URL` and replace it with the URL you copied. Keep the quotation marks. Save the file.
+3. Upload the HTML file to your website. If your site already has an `index.html`, use a separate page such as `contact.html` to keep your homepage.
+4. Open the page in a private browser window and send a test message. Look for one new row in **responses** and an email titled **New website enquiry**.
 
-Use a separate sheet and deployment for each business. After editing Code.gs, choose **Deploy → Manage deployments → Edit → New version → Deploy** to update the existing URL.
+## Quick fixes
 
-## Troubleshooting
+- **Missing Extensions menu?** Check that you opened the converted Google Sheets copy.
+- **Visitors must sign in?** Check that access is **Anyone** and the URL ends in `/exec`. Some work accounts restrict public access.
+- **No confirmation?** Check the sheet before resending. Look under **Executions** in Apps Script for errors.
+- **Row saved but no email?** Check spam, [mail quotas](https://developers.google.com/apps-script/guides/services/quotas) and **Project Settings → Script properties → RECIPIENT**. You can change the destination there.
+- **Updated the script?** Choose **Deploy → Manage deployments → Edit → New version → Deploy** to keep your URL.
 
-- **Google asks visitors to sign in** — Check anonymous access and the /exec URL. Some Workspace accounts restrict public web apps.
-- **No confirmation** — Check the sheet before resending. Check Apps Script **Executions** for errors.
-- **Row saved but no email** — Check spam, RECIPIENT and [Google’s mail quotas](https://developers.google.com/apps-script/guides/services/quotas). Failed notifications are logged and aren't retried.
-- **Spam** — Anyone can post to the endpoint. The hidden field catches simple bots only. Monitor usage and add stronger filtering if needed.
-
-## Optional developer tests
-
-Run `node --test` with Node 20+ to check the script locally. `contact.test.js` simulates Sheets and email, so it never sends real messages or edits your spreadsheet. Leave it out of your website and Apps Script project.
+Use a separate spreadsheet and deployment for each business. Anyone with the web app URL can submit messages, so watch for spam.
